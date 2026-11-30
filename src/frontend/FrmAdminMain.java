@@ -26,7 +26,8 @@ public class FrmAdminMain extends JFrame {
     private PanelBeranda panelBeranda;
     private Map<String, JButton> menuButtons = new HashMap<>();
 
-    private JTable tblReservasiAll, tblPasienAll, tblObatAll, tblKonfirmasi, tblResep, tblJadwal;
+    private JTable tblObatAll;
+    private JTextField txtCariObat;
 
     public FrmAdminMain() {
         setTitle("SIPOLI - Sistem Informasi Poliklinik (Admin)");
@@ -97,22 +98,17 @@ public class FrmAdminMain extends JFrame {
         pnlContent = new JPanel(cardLayout);
 
         panelBeranda = new PanelBeranda(this);
-        tblJadwal = new JTable();
-        tblReservasiAll = new JTable();
-        tblPasienAll = new JTable();
-        tblKonfirmasi = new JTable();
         tblObatAll = new JTable();
-        tblResep = new JTable();
 
         pnlContent.add(panelBeranda, "beranda");
-        pnlContent.add(buatPanelTabelSederhana("Jadwal & Kuota Poli", tblJadwal), "jadwal");
-        pnlContent.add(buatPanelReservasi(), "reservasi");
-        pnlContent.add(buatPanelTabelSederhana("Data Master Pasien", tblPasienAll), "master");
-        pnlContent.add(buatPanelKonfirmasi(), "konfirmasi");
+        pnlContent.add(buatPanelKosong(), "jadwal");
+        pnlContent.add(buatPanelKosong(), "reservasi");
+        pnlContent.add(buatPanelKosong(), "master");
+        pnlContent.add(buatPanelKosong(), "konfirmasi");
         pnlContent.add(buatPanelObat(), "obat");
-        pnlContent.add(buatPanelResep(), "resep");
-        pnlContent.add(buatPanelKirimInfo(), "informasi");
-        pnlContent.add(buatPanelNotifikasi(), "notifikasi");
+        pnlContent.add(buatPanelKosong(), "resep");
+        pnlContent.add(buatPanelKosong(), "informasi");
+        pnlContent.add(buatPanelKosong(), "notifikasi");
 
         JPanel pnlRight = new JPanel(new BorderLayout());
         pnlRight.add(pnlHeader, BorderLayout.NORTH);
@@ -151,13 +147,8 @@ public class FrmAdminMain extends JFrame {
         cardLayout.show(pnlContent, cardName);
     }
 
-    private JPanel buatPanelTabelSederhana(String judul, JTable tabel) {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(15, 15, 15, 15));
-        p.add(new JLabel(judul), BorderLayout.NORTH);
-        tabel.setRowHeight(26);
-        p.add(new JScrollPane(tabel), BorderLayout.CENTER);
-        return p;
+    private JPanel buatPanelKosong() {
+        return new JPanel();
     }
 
     private JPanel buatPanelObat() {
@@ -185,28 +176,44 @@ public class FrmAdminMain extends JFrame {
         pnlInput.add(new JLabel("Keterangan:"));
         pnlInput.add(txtKet);
 
-        JPanel pnlTombol = new JPanel(new FlowLayout(FlowLayout.LEFT));
+        // Baris Tombol Aksi (Kiri) & Kolom Pencarian (Kanan)
+        JPanel pnlAksi = new JPanel(new BorderLayout(10, 0));
+
+        JPanel pnlTombolKiri = new JPanel(new FlowLayout(FlowLayout.LEFT, 5, 0));
         JButton btnSimpan = new JButton("Simpan Obat");
         JButton btnHapus = new JButton("Hapus Obat Terpilih");
-        pnlTombol.add(btnSimpan);
-        pnlTombol.add(btnHapus);
+        pnlTombolKiri.add(btnSimpan);
+        pnlTombolKiri.add(btnHapus);
 
-        JPanel pnlAtas = new JPanel(new BorderLayout(5, 5));
+        JPanel pnlCariKanan = new JPanel(new FlowLayout(FlowLayout.RIGHT, 5, 0));
+        txtCariObat = new JTextField(18);
+        JButton btnCari = new JButton("Cari");
+        JButton btnReset = new JButton("Reset");
+        pnlCariKanan.add(new JLabel("Cari Obat:"));
+        pnlCariKanan.add(txtCariObat);
+        pnlCariKanan.add(btnCari);
+        pnlCariKanan.add(btnReset);
+
+        pnlAksi.add(pnlTombolKiri, BorderLayout.WEST);
+        pnlAksi.add(pnlCariKanan, BorderLayout.EAST);
+
+        JPanel pnlAtas = new JPanel(new BorderLayout(8, 8));
         pnlAtas.add(pnlInput, BorderLayout.CENTER);
-        pnlAtas.add(pnlTombol, BorderLayout.SOUTH);
+        pnlAtas.add(pnlAksi, BorderLayout.SOUTH);
 
         btnSimpan.addActionListener(e -> {
-            if (txtKode.getText().isEmpty() || txtNama.getText().isEmpty()) {
+            if (txtKode.getText().trim().isEmpty() || txtNama.getText().trim().isEmpty()) {
                 JOptionPane.showMessageDialog(this, "Kode dan Nama Obat wajib diisi!");
                 return;
             }
             String sql = "INSERT INTO obat (kode_obat, nama_obat, bentuk, satuan, stok, stok_minimum, keterangan) VALUES ('"
-                    + txtKode.getText() + "', '" + txtNama.getText() + "', '" + txtBentuk.getText() + "', '"
-                    + txtSatuan.getText() + "', " + txtStok.getText() + ", 5, '" + txtKet.getText() + "')";
+                    + txtKode.getText().trim() + "', '" + txtNama.getText().trim() + "', '" + txtBentuk.getText().trim() + "', '"
+                    + txtSatuan.getText().trim() + "', " + txtStok.getText().trim() + ", 5, '" + txtKet.getText().trim() + "')";
             DBHelper.executeQuery(sql);
             txtKode.setText("");
             txtNama.setText("");
             txtKet.setText("");
+            txtCariObat.setText("");
             refreshSemuaData();
         });
 
@@ -221,128 +228,28 @@ public class FrmAdminMain extends JFrame {
             }
         });
 
+        btnCari.addActionListener(e -> cariObat(txtCariObat.getText()));
+        txtCariObat.addActionListener(e -> cariObat(txtCariObat.getText()));
+        btnReset.addActionListener(e -> {
+            txtCariObat.setText("");
+            refreshSemuaData();
+        });
+
         tblObatAll.setRowHeight(26);
         p.add(pnlAtas, BorderLayout.NORTH);
         p.add(new JScrollPane(tblObatAll), BorderLayout.CENTER);
         return p;
     }
 
-    private JPanel buatPanelReservasi() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(15, 15, 15, 15));
-
-        JPanel pnlAksi = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        JButton btnKonfirmasi = new JButton("Set Terkonfirmasi");
-        JButton btnSelesai = new JButton("Set Selesai");
-        JButton btnHapus = new JButton("Hapus Reservasi");
-        pnlAksi.add(btnKonfirmasi);
-        pnlAksi.add(btnSelesai);
-        pnlAksi.add(btnHapus);
-
-        tblReservasiAll.setRowHeight(26);
-        p.add(pnlAksi, BorderLayout.NORTH);
-        p.add(new JScrollPane(tblReservasiAll), BorderLayout.CENTER);
-
-        btnKonfirmasi.addActionListener(e -> ubahStatusReservasi(tblReservasiAll, "Terkonfirmasi"));
-        btnSelesai.addActionListener(e -> ubahStatusReservasi(tblReservasiAll, "Selesai"));
-        btnHapus.addActionListener(e -> {
-            int row = tblReservasiAll.getSelectedRow();
-            if (row >= 0) {
-                String id = tblReservasiAll.getValueAt(row, 0).toString();
-                DBHelper.executeQuery("DELETE FROM reservasi WHERE id_reservasi = " + id);
-                refreshSemuaData();
-            } else {
-                JOptionPane.showMessageDialog(this, "Pilih baris reservasi terlebih dahulu!");
-            }
-        });
-        return p;
-    }
-
-    private JPanel buatPanelKonfirmasi() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(15, 15, 15, 15));
-
-        JButton btnApprove = new JButton("Konfirmasi Kehadiran Pasien Terpilih");
-        btnApprove.addActionListener(e -> ubahStatusReservasi(tblKonfirmasi, "Terkonfirmasi"));
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(btnApprove);
-
-        tblKonfirmasi.setRowHeight(26);
-        p.add(top, BorderLayout.NORTH);
-        p.add(new JScrollPane(tblKonfirmasi), BorderLayout.CENTER);
-        return p;
-    }
-
-    private JPanel buatPanelResep() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(15, 15, 15, 15));
-
-        JButton btnProses = new JButton("Tandai Resep Selesai / Diserahkan");
-        btnProses.addActionListener(e -> {
-            int row = tblResep.getSelectedRow();
-            if (row >= 0) {
-                String id = tblResep.getValueAt(row, 0).toString();
-                DBHelper.executeQuery("UPDATE resep SET status = 'Diserahkan' WHERE id_resep = " + id);
-                refreshSemuaData();
-            } else {
-                JOptionPane.showMessageDialog(this, "Pilih baris resep terlebih dahulu!");
-            }
-        });
-        JPanel top = new JPanel(new FlowLayout(FlowLayout.LEFT));
-        top.add(btnProses);
-
-        tblResep.setRowHeight(26);
-        p.add(top, BorderLayout.NORTH);
-        p.add(new JScrollPane(tblResep), BorderLayout.CENTER);
-        return p;
-    }
-
-    private JPanel buatPanelKirimInfo() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(20, 20, 20, 20));
-        JTextField txtJudul = new JTextField();
-        JTextArea txtPesan = new JTextArea(5, 30);
-        JButton btnKirim = new JButton("Kirim Informasi ke Pasien");
-        btnKirim.addActionListener(e -> {
-            JOptionPane.showMessageDialog(this, "Informasi \"" + txtJudul.getText() + "\" berhasil dikirim!");
-            txtJudul.setText("");
-            txtPesan.setText("");
-        });
-
-        JPanel form = new JPanel(new BorderLayout(8, 8));
-        JPanel atas = new JPanel(new BorderLayout(5, 5));
-        atas.add(new JLabel("Judul Pengumuman: "), BorderLayout.WEST);
-        atas.add(txtJudul, BorderLayout.CENTER);
-        form.add(atas, BorderLayout.NORTH);
-        form.add(new JScrollPane(txtPesan), BorderLayout.CENTER);
-        form.add(btnKirim, BorderLayout.SOUTH);
-
-        p.add(form, BorderLayout.NORTH);
-        return p;
-    }
-
-    private JPanel buatPanelNotifikasi() {
-        JPanel p = new JPanel(new BorderLayout(10, 10));
-        p.setBorder(new EmptyBorder(20, 20, 20, 20));
-        JTextArea area = new JTextArea(
-                "- Sistem SIPOLI aktif.\n"
-                + "- Cek menu Konfirmasi H-1 untuk pasien besok yang belum konfirmasi.\n"
-                + "- Cek menu Resep untuk permintaan obat yang menunggu diproses."
-        );
-        area.setEditable(false);
-        p.add(new JScrollPane(area), BorderLayout.CENTER);
-        return p;
-    }
-
-    private void ubahStatusReservasi(JTable tabel, String statusBaru) {
-        int row = tabel.getSelectedRow();
-        if (row >= 0) {
-            String id = tabel.getValueAt(row, 0).toString();
-            DBHelper.executeQuery("UPDATE reservasi SET status = '" + statusBaru + "' WHERE id_reservasi = " + id);
-            refreshSemuaData();
-        } else {
-            JOptionPane.showMessageDialog(this, "Pilih baris data terlebih dahulu!");
-        }
+    private void cariObat(String keyword) {
+        String kw = keyword.trim().replace("'", "''");
+        String sql = "SELECT id, kode_obat, nama_obat, bentuk, satuan, stok, stok_minimum, keterangan FROM obat "
+                + "WHERE kode_obat LIKE '%" + kw + "%' "
+                + "OR nama_obat LIKE '%" + kw + "%' "
+                + "OR bentuk LIKE '%" + kw + "%' "
+                + "OR keterangan LIKE '%" + kw + "%'";
+        isiTabel(tblObatAll, sql,
+                new String[]{"ID", "Kode", "Nama Obat", "Bentuk", "Satuan", "Stok", "Stok Min", "Keterangan"});
     }
 
     private void isiTabel(JTable tabel, String query, String[] kolom) {
@@ -369,25 +276,8 @@ public class FrmAdminMain extends JFrame {
 
     private void refreshSemuaData() {
         panelBeranda.refreshDashboard();
-        isiTabel(tblJadwal, "SELECT id_poli, nama_poli, kuota_harian FROM poli",
-                new String[]{"ID", "Nama Poli", "Kuota Harian"});
-        isiTabel(tblReservasiAll,
-                "SELECT r.id_reservasi, p.nama, r.poli_tujuan, r.tanggal, r.jam_praktik, r.asal_reservasi, r.status "
-                + "FROM reservasi r JOIN pasien p ON r.id_pasien = p.id_pasien ORDER BY r.id_reservasi DESC",
-                new String[]{"ID", "Nama Pasien", "Poli", "Tanggal", "Jam", "Asal", "Status"});
-        isiTabel(tblPasienAll, "SELECT id_pasien, nim_nip, nama, jenis_kelamin, no_hp, email FROM pasien",
-                new String[]{"ID", "NIM/NIP", "Nama", "JK", "No HP", "Email"});
-        isiTabel(tblKonfirmasi,
-                "SELECT r.id_reservasi, p.nama, r.poli_tujuan, r.tanggal, r.status "
-                + "FROM reservasi r JOIN pasien p ON r.id_pasien = p.id_pasien WHERE r.status = 'Menunggu'",
-                new String[]{"ID", "Nama Pasien", "Poli", "Tanggal", "Status"});
         isiTabel(tblObatAll, "SELECT id, kode_obat, nama_obat, bentuk, satuan, stok, stok_minimum, keterangan FROM obat",
                 new String[]{"ID", "Kode", "Nama Obat", "Bentuk", "Satuan", "Stok", "Stok Min", "Keterangan"});
-        isiTabel(tblResep,
-                "SELECT rs.id_resep, p.nama, o.nama_obat, rs.jumlah, rs.aturan_pakai, rs.status "
-                + "FROM resep rs JOIN reservasi r ON rs.id_reservasi = r.id_reservasi "
-                + "JOIN pasien p ON r.id_pasien = p.id_pasien JOIN obat o ON rs.id_obat = o.id",
-                new String[]{"ID", "Pasien", "Obat", "Jumlah", "Aturan Pakai", "Status"});
     }
 
     public static void main(String[] args) {
